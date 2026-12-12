@@ -25,12 +25,13 @@ app.post("/extract", upload.single("file"), async (req, res) => {
     }
 
     const parts = [];
-    const promptText =
-      "Extract all tabular/line data from this document as-is without skipping or inventing rows. " +
-      "Return ONLY valid JSON in this exact format: " +
-      '{"columns":["Col_1","Col_2"],"rows":[{"Col_1":"...","Col_2":"..."}]}. ' +
-      "Keep exact cell values and numbers as shown.";
-    parts.push({ text: promptText });
+    const passwordHint = req.body?.password ? " PDF password hint (if needed): " + String(req.body.password) + "." : "";
+const promptText =
+  "Extract ALL table rows (such as bank statement transactions or fee records) cleanly from this document without skipping rows or repeating page headers as data rows." +
+  passwordHint +
+  " Return ONLY valid JSON in this exact format: {\"columns\":[\"Date\",\"Details\",\"Debit\",\"Credit\",\"Balance\"],\"rows\":[{\"Date\":\"\",\"Details\":\"\",\"Debit\":\"\",\"Credit\":\"\",\"Balance\":\"\"}]}. " +
+  "Use exact column headers from the document when available, and keep exact numbers/amounts as shown.";
+parts.push({ text: promptText });
 
     if (req.file) {
       const mimeType = req.file.mimetype || "application/pdf";
@@ -42,7 +43,7 @@ app.post("/extract", upload.single("file"), async (req, res) => {
       });
       req.file.buffer = null;
     } else if (Array.isArray(req.body?.pages) && req.body.pages.length > 0) {
-      for (const p of req.body.pages.slice(0, 5)) {
+      for (const p of req.body.pages.slice(0, 20)) {
         if (p && p.imageBase64) {
           parts.push({
             inlineData: {
